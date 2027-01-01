@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Battery">
+<title>Home Battery</title>
+<style>
+  :root { --background:#000; --surface:#1c1c1e; --text:#fff; --muted:#8e8e93; --line:#2c2c2e;
+          --good:#30d158; --warn:#ffd60a; --bad:#ff453a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:radial-gradient(circle at 50% 28%,#262629 0,#000 55%) no-repeat #000; color:var(--text); padding:20px 20px 40px; font-variant-numeric:tabular-nums;
+         font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; }
+  main { max-width:440px; margin:0 auto; }
+  [hidden] { display:none !important; }
+  header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:30px; }
+  h1 { font-size:17px; font-weight:600; }
+  .badge, .label, .note { color:var(--muted); font-size:15px; }
+  .badge.bad { color:var(--bad); }
+  .note { text-align:center; margin:18px 0; font-size:13px; }
+  .stale { opacity:.4; }
+
+  .state { color:var(--muted); font-size:17px; margin-top:6px; }
+  .level { height:10px; border-radius:5px; background:var(--line); margin-top:18px; overflow:hidden; }
+  .level i { display:block; height:100%; width:calc(var(--percent,0)*1%); background:var(--gauge-color,var(--good)); }
+
+  .message { background:var(--surface); border-radius:14px; padding:16px 18px; margin-bottom:16px; }
+  .message h2 { font-size:17px; font-weight:600; } .message p { color:var(--muted); font-size:15px; margin-top:3px; }
+
+  .grid, section > div > .card, form.card { background:var(--surface); border-radius:14px; margin-bottom:16px; }
+  section > div > .card, form.card { padding:18px; }
+  .grid { padding:0 18px; }
+  .grid .card { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:15px 0; border-bottom:1px solid var(--line); }
+  .grid .card:last-child { border-bottom:0; }
+  .grid .label { color:var(--text); font-size:16px; }
+  .value { font-size:17px; color:var(--muted); text-align:right; }
+
+  input, button, select { width:100%; font:inherit; font-size:17px; padding:14px; border:0; border-radius:12px; margin-top:12px;
+                          background:var(--surface); color:var(--text); }
+  input { background:var(--line); }
+  select { margin:0 0 16px; font-weight:600; }
+  button { background:var(--text); color:#000; font-weight:600; cursor:pointer; }
+  button.secondary { background:var(--surface); color:var(--text); font-weight:400; }
+
+  /* front screen */
+  .title { text-align:center; } .title h2 { font-size:20px; font-weight:500; }
+  .title p { color:#3b9bff; font-size:19px; margin-top:4px; }
+  .scene { display:block; width:calc(100% + 24px); height:auto; margin:6px -12px 12px; }
+  .scene .level-strip { transform-box:fill-box; transform-origin:bottom; transform:scaleY(calc(var(--percent,0) / 100));
+                        fill:var(--gauge-color,var(--good)); transition:transform .8s; }
+  .scene text { text-anchor:middle; }
+  .scene .source { text-anchor:end; fill:#ffd60a; font-size:15px; font-weight:600; }
+  .scene .name { fill:var(--text); font-size:15px; font-weight:600; }
+  .scene .amount { fill:#6cb4ff; font-size:14px; } .scene .amount.green { fill:#30d158; }
+  h3 { font-size:17px; font-weight:600; margin:8px 2px 10px; }
+  #dashboard { padding-bottom:64px; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; background:#111113;
+        border-top:1px solid var(--line); padding:0 8px env(safe-area-inset-bottom); }
+  nav button { flex:1; max-width:150px; margin:0; padding:18px 0; background:transparent; color:var(--muted);
+               border-radius:0; font-size:15px; font-weight:600; border-top:2px solid transparent; }
+  nav button[aria-current="page"] { color:var(--text); border-top-color:var(--good); }
+
+  /* power flow screen */
+  .route .track { fill:none; stroke:#2c2c2e; stroke-width:2; }
+  .route .dots { display:none; fill:none; stroke:var(--path-color); stroke-width:5; stroke-linecap:round; stroke-dasharray:0 13;
+                 animation:stream .6s linear infinite; }
+  .route.active .dots { display:inline; }
+  @keyframes stream { to { stroke-dashoffset:-13; } }
+  :focus-visible { outline:3px solid var(--good); outline-offset:2px; }
+
+  .chart { display:flex; align-items:flex-end; gap:2px; height:180px; margin-top:16px; }
+  .day { flex:1; display:flex; align-items:flex-end; gap:1px; height:100%; cursor:pointer; }
+  .day.selected { background:var(--line); }
+  .bar { flex:1; border-radius:2px 2px 0 0; } .used { background:#636366; } .charged { background:var(--good); }
+  .legend { display:flex; gap:18px; justify-content:center; margin-top:14px; font-size:13px; color:var(--muted); }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  .card > svg { width:100%; height:100px; margin-top:12px; } #power-line { stroke:var(--good); stroke-width:2; }
+
+  label.option { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:16px; cursor:pointer; }
+  label.option input { width:22px; height:22px; margin:0; accent-color:var(--good); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="page-title">Home Battery</h1>
+    <span id="connection-badge" class="badge">Not connected</span>
+  </header>
+
+  <form id="login-form" class="card">
+    <p class="label">Sign in with your view-only MQTT user. It is remembered on this device.</p>
+    <input id="username-input" placeholder="Username" autocomplete="username" autocapitalize="none" required>
+    <input id="password-input" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button type="submit">Connect</button>
+    <button type="button" id="sample-button" class="secondary">Preview with sample data</button>
+    <p id="login-message" class="note"></p>
+  </form>
+
+  <section id="dashboard" hidden>
+    <div id="home-tab">
+      <div id="readings" class="stale">
+        <div class="title"><h2>My Home</h2><p id="state-value">Waiting for data</p></div>
+        <div id="charge-gauge">
+          <svg class="scene" viewBox="0 0 360 400" aria-label="Energy flow between solar panels, battery and house">
+            <g id="solar-to-battery" class="route" style="--path-color:#ffd60a">
+              <path class="track" d="M150 76V170Q150 186 134 186H100Q88 186 88 200V238"/><path class="dots" d="M150 76V170Q150 186 134 186H100Q88 186 88 200V238"/>
+            </g>
+            <g id="solar-to-house" class="route" style="--path-color:#ffd60a">
+              <path class="track" d="M200 62V170Q200 186 216 186H234Q250 186 250 200V230"/><path class="dots" d="M200 62V170Q200 186 216 186H234Q250 186 250 200V230"/>
+            </g>
+            <g id="battery-to-house" class="route" style="--path-color:#30d158">
+              <path class="track" d="M128 300H212"/><path class="dots" d="M128 300H212"/>
+            </g>
+            <g transform="translate(74 0)">
+              <polygon points="0,62 190,0 212,18 24,82" fill="#3a3b3f"/>
+              <polygon points="22,58 180,7 198,21 44,72" fill="#1d3350" stroke="#7d97ba"/>
+              <path d="M62 45l20 14M102 32l20 14M142 19l18 14M33 65l155-51" stroke="#7d97ba" stroke-width=".8" fill="none"/>
+            </g>
+            <g transform="translate(56 244)">
+              <rect width="64" height="100" rx="8" fill="#e9eaec"/>
+              <rect x="50" y="10" width="6" height="80" rx="3" fill="#3a3b3f"/>
+              <rect class="level-strip" x="50" y="10" width="6" height="80" rx="3"/>
+            </g>
+            <g transform="translate(212 222)">
+              <ellipse cx="64" cy="122" rx="68" ry="5" fill="#fff" opacity=".08"/>
+              <rect x="88" y="14" width="11" height="26" fill="#8d8a84"/><rect x="86" y="11" width="15" height="5" fill="#a9a6a0"/>
+              <path d="M72 52H118V120H72Z" fill="#b9b2a4"/>
+              <path d="M38 14L92 22L124 58L72 50Z" fill="#8a4436"/>
+              <path d="M48 24L102 32M58 34L111 42M66 43L119 51" stroke="#6d342a" stroke-width="1" fill="none"/>
+              <path d="M6 50L38 17L72 50V120H6Z" fill="#e4ded0"/>
+              <path d="M1 55L38 15L76 53" fill="none" stroke="#a9574a" stroke-width="7" stroke-linejoin="round"/>
+              <circle cx="39" cy="43" r="7" fill="#31465c" stroke="#fff" stroke-width="2"/>
+              <g stroke="#f7f5ef" stroke-width="2.5" fill="#ffd27a">
+                <rect x="13" y="64" width="18" height="20"/><rect x="47" y="64" width="18" height="20"/>
+                <rect x="84" y="66" width="22" height="20"/>
+              </g>
+              <path d="M22 64v20M13 74h18M56 64v20M47 74h18M95 66v20M84 76h22" stroke="#f7f5ef" stroke-width="1.2"/>
+              <rect x="29" y="92" width="21" height="28" rx="1" fill="#6b4a34"/><circle cx="45" cy="107" r="1.8" fill="#e8c66a"/>
+              <rect x="25" y="120" width="29" height="3" fill="#8d8a84"/>
+              <rect x="0" y="120" width="124" height="2" fill="#3a3a3c"/>
+            </g>
+            <text id="source-name" class="source" x="138" y="128">Solar / grid</text>
+            <text id="solar-watts" class="source" x="138" y="148"></text>
+            <text class="name" x="88" y="372">Battery <tspan id="soc-value">--</tspan></text>
+            <text id="battery-watts" class="amount green" x="88" y="392"></text>
+            <text class="name" x="274" y="372">House</text>
+            <text id="house-watts" class="amount" x="274" y="392"></text>
+          </svg>
+        </div>
+        <div class="message"><h2 id="advice-title">No reading yet</h2><p id="advice-text"></p></div>
+        <div class="grid">
+          <div class="card"><p class="label">Using right now</p><p class="value" id="load-value">--</p></div>
+          <div class="card"><p class="label">Time left</p><p class="value" id="time-left-value">--</p></div>
+          <div class="card"><p class="label">Stored energy</p><p class="value" id="home-stored-value">--</p></div>
+          <div class="card"><p class="label">Battery temperature</p><p class="value" id="home-temperature-value">--</p></div>
+        </div>
+        <h3>Today</h3>
+        <div class="grid">
+          <div class="card"><p class="label">Used from battery</p><p class="value" id="today-used-value">--</p></div>
+          <div class="card"><p class="label">Charged into battery</p><p class="value" id="today-charged-value">--</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="month-tab" hidden>
+      <select id="month-select"></select>
+      <div class="grid">
+        <div class="card"><p class="label">Used from battery</p><p class="value" id="month-used-value">--</p></div>
+        <div class="card"><p class="label">Charged into battery</p><p class="value" id="month-charged-value">--</p></div>
+      </div>
+      <div class="card">
+        <p class="label">Per day (tap a day)</p>
+        <div id="month-chart" class="chart"></div>
+        <div class="legend"><span><i class="used"></i>Used</span><span><i class="charged"></i>Charged</span></div>
+        <p id="day-detail" class="note"></p>
+      </div>
+      <p class="note">Only energy through the battery. Power taken straight from solar or the grid is not counted.</p>
+    </div>
+
+    <div id="details-tab" hidden>
+      <div class="grid">
+        <div class="card"><p class="label">Power</p><p class="value" id="power-value">--</p></div>
+        <div class="card"><p class="label">Voltage</p><p class="value" id="voltage-value">--</p></div>
+        <div class="card"><p class="label">Charge current</p><p class="value" id="charge-value">--</p></div>
+        <div class="card"><p class="label">Discharge current</p><p class="value" id="discharge-value">--</p></div>
+        <div class="card"><p class="label">Temperature</p><p class="value" id="temperature-value">--</p></div>
+        <div class="card"><p class="label">Capacity</p><p class="value" id="capacity-value">--</p></div>
+        <div class="card"><p class="label">Stored energy (estimate)</p><p class="value" id="stored-value">--</p></div>
+        <div class="card"><p class="label">Time left, down to 20% (estimate)</p><p class="value" id="details-time-left-value">--</p></div>
+        <div class="card"><p class="label">Monitor</p><p class="value" id="monitor-value">--</p></div>
+      </div>
+      <div class="card"><p class="label">Power since you opened the page</p>
+        <svg viewBox="0 0 300 90" preserveAspectRatio="none"><polyline id="power-line" fill="none" stroke="#4aa8ff" stroke-width="2"/></svg>
+        <p id="power-range" class="note"></p></div>
+      <div class="card">
+        <label class="option">Solar charge controller (MPPT)<input type="checkbox" id="mppt-option"></label>
+        <p class="label">Turn on once a second ESP32 reads your MPPT.</p>
+      </div>
+      <button type="button" id="sign-out-button" class="secondary">Sign out</button>
+    </div>
+
+    <p id="update-note" class="note"></p>
+
+    <nav aria-label="Pages">
+      <button type="button" data-tab="home" aria-current="page">Home</button>
+      <button type="button" data-tab="month">Monthly</button>
+      <button type="button" data-tab="details">Details</button>
+    </nav>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"
+        integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W"
+        crossorigin="anonymous"></script>
+<script>
+// ==================== Settings ====================
+const BROKER_WEBSOCKET_URL = "wss://i61fe067.ala.eu-central-1.emqxsl.com:8084/mqtt";
+const STATUS_TOPIC = "home/battery/status";
+const AVAILABILITY_TOPIC = "home/battery/availability";
+const STALE_AFTER_MILLISECONDS = 30000;
+const SAVED_LOGIN_KEY = "battery-login";
+const HISTORY_TOPIC = "home/battery/history";   // {"days":{"2027-01-01":[used_wh,charged_wh]}}
+const BATTERY_SIZE_KWH = 15;
+const RESERVE_PERCENT = 20;      // time left counts down to this level, not to empty
+const PLENTY_PERCENT = 50;
+const POWER_POINTS_KEPT = 120;
+const SOLAR_TOPIC = "home/solar/status";        // from the second ESP32: {"solar_w":850}
+const MPPT_OPTION_KEY = "battery-show-mppt";
+const FLOW_MINIMUM_WATTS = 10;
+
+// ==================== State ====================
+let brokerClient = null;
+let sampleTimer = null;
+let isDeviceOnline = false;
+let lastLiveReadingTime = 0;
+let hasReading = false;
+let dailyHistory = {};
+let powerPoints = [];
+let solarPowerWatts = 0;
+let isBatteryCharging = false;
+let isBatteryDischarging = false;
+let batteryPowerWatts = 0;
+let lastSolarTime = 0;
+
+const element = (elementId) => document.getElementById(elementId);
+
+// ==================== Saved login ====================
+function loadSavedLogin() {
+  try { return JSON.parse(localStorage.getItem(SAVED_LOGIN_KEY)); } catch (error) { return null; }
+}
+function saveLogin(username, password) {
+  try { localStorage.setItem(SAVED_LOGIN_KEY, JSON.stringify({ username, password })); } catch (error) {}
+}
+function forgetLogin() {
+  try { localStorage.removeItem(SAVED_LOGIN_KEY); } catch (error) {}
+}
+
+// ==================== Screen ====================
+function showBadge(badgeText, badgeStyle) {
+  element("connection-badge").textContent = badgeText;
+  element("connection-badge").className = "badge " + badgeStyle;
+}
+
+function showDashboard(isVisible) {
+  element("dashboard").hidden = !isVisible;
+  element("login-form").hidden = isVisible;
+}
+
+function showReading(reading) {
+  const netCurrentAmps = reading.discharge_a - reading.charge_a;   // positive while discharging
+  const powerWatts = Math.abs(reading.voltage_v * netCurrentAmps);
+  let batteryState = "Idle";
+  if (netCurrentAmps > 0) { batteryState = "Discharging"; }
+  else if (netCurrentAmps < 0) { batteryState = "Charging"; }
+
+  let gaugeColor = "var(--good)";
+  if (reading.soc_percent <= 20) { gaugeColor = "var(--bad)"; }
+  else if (reading.soc_percent <= 40) { gaugeColor = "var(--warn)"; }
+
+  element("charge-gauge").style.setProperty("--percent", reading.soc_percent);
+  element("charge-gauge").style.setProperty("--gauge-color", gaugeColor);
+  element("soc-value").textContent = reading.soc_percent + "%";
+  element("state-value").textContent = batteryState;
+  element("power-value").textContent = Math.round(powerWatts) + " W";
+  element("voltage-value").textContent = reading.voltage_v.toFixed(2) + " V";
+  element("charge-value").textContent = reading.charge_a.toFixed(1) + " A";
+  element("discharge-value").textContent = reading.discharge_a.toFixed(1) + " A";
+  element("temperature-value").textContent = reading.temperature_c.toFixed(1) + " \u00B0C";
+  element("capacity-value").textContent = Math.round(reading.capacity_ah) + " Ah";
+  element("stored-value").textContent = (BATTERY_SIZE_KWH * reading.soc_percent / 100).toFixed(1) + " kWh";
+  element("home-stored-value").textContent = element("stored-value").textContent;
+  element("home-temperature-value").textContent = element("temperature-value").textContent;
+  showToday();
+  showHomeAdvice(reading, batteryState, powerWatts);
+  addPowerPoint(powerWatts);
+  hasReading = true;
+}
+
+// ==================== Home tab ====================
+function showHomeAdvice(reading, batteryState, powerWatts) {
+  let adviceTitle = "Plenty of battery";
+  let adviceText = "Use things normally.";
+  if (reading.soc_percent <= RESERVE_PERCENT) {
+    adviceTitle = "Battery is low";
+    adviceText = "Keep only the essentials on.";
+  } else if (reading.soc_percent <= PLENTY_PERCENT) {
+    adviceTitle = "Go easy";
+    adviceText = "Avoid heaters, AC, the oven and the washing machine.";
+  }
+  if (batteryState === "Charging") { adviceText = "It is charging now."; }
+  isBatteryCharging = batteryState === "Charging";
+  isBatteryDischarging = batteryState === "Discharging";
+  batteryPowerWatts = powerWatts;
+  showFlow();
+  element("advice-title").textContent = adviceTitle;
+  element("advice-text").textContent = adviceText;
+  element("load-value").textContent = batteryState === "Discharging" ? Math.round(powerWatts) + " W" : "--";
+
+  let timeLeftText = "--";
+  const usableWattHours = BATTERY_SIZE_KWH * 1000 * Math.max(reading.soc_percent - RESERVE_PERCENT, 0) / 100;
+  if (batteryState === "Discharging" && powerWatts >= 50) {
+    const hoursLeft = usableWattHours / powerWatts;
+    const minutesLeft = Math.round(hoursLeft * 60);
+    timeLeftText = Math.floor(minutesLeft / 60) + " h " + (minutesLeft % 60) + " m";
+  }
+  element("time-left-value").textContent = timeLeftText;
+  element("details-time-left-value").textContent = timeLeftText;
+}
+
+// ==================== Power flow screen ====================
+function showFlow() {
+  const isMpptShown = element("mppt-option").checked;
+  const isSolarFresh = isMpptShown && Date.now() - lastSolarTime < STALE_AFTER_MILLISECONDS;
+  const isSunFeeding = isSolarFresh && solarPowerWatts > FLOW_MINIMUM_WATTS;
+
+  // without the MPPT we only know that something is charging the battery, not what
+  const isSolarToBattery = isBatteryCharging && (isMpptShown ? isSunFeeding : true);
+  const isSolarToHouse = isSunFeeding && !isBatteryCharging;
+
+  element("solar-to-battery").classList.toggle("active", isSolarToBattery);
+  element("solar-to-house").classList.toggle("active", isSolarToHouse);
+  element("battery-to-house").classList.toggle("active", isBatteryDischarging);
+
+  element("source-name").textContent = isMpptShown ? "Solar" : "Solar / grid";
+  element("solar-watts").textContent = !isMpptShown ? "" : (isSolarFresh ? Math.round(solarPowerWatts) + " W" : "No data");
+
+  const batteryWattsText = Math.round(batteryPowerWatts) + " W";
+  let batteryText = "";
+  if (isBatteryCharging) { batteryText = "+" + batteryWattsText; }
+  else if (isBatteryDischarging) { batteryText = batteryWattsText; }
+  element("battery-watts").textContent = batteryText;
+
+  let houseText = isBatteryDischarging ? batteryWattsText + " from battery" : "Not measured";
+  if (isSunFeeding) {
+    const houseWatts = solarPowerWatts + (isBatteryDischarging ? batteryPowerWatts : 0) - (isBatteryCharging ? batteryPowerWatts : 0);
+    houseText = "about " + Math.round(Math.max(houseWatts, 0)) + " W";
+  }
+  element("house-watts").textContent = houseText;
+
+  if (isBatteryDischarging) { element("state-value").textContent = "Battery is powering the house"; }
+  else if (isBatteryCharging) {
+    element("state-value").textContent = isSunFeeding ? "Solar is charging the battery" : "Charging";
+  }
+}
+
+function loadMpptOption() {
+  try { return localStorage.getItem(MPPT_OPTION_KEY) === "on"; } catch (error) { return false; }
+}
+function saveMpptOption(isShown) {
+  try { localStorage.setItem(MPPT_OPTION_KEY, isShown ? "on" : "off"); } catch (error) {}
+}
+
+// ==================== Details tab ====================
+function addPowerPoint(powerWatts) {
+  powerPoints.push(powerWatts);
+  if (powerPoints.length > POWER_POINTS_KEPT) { powerPoints.shift(); }
+  const highestPower = Math.max(...powerPoints, 100);
+  const linePoints = powerPoints.map((watts, index) =>
+    (index * 300 / Math.max(powerPoints.length - 1, 1)) + "," + (86 - watts / highestPower * 80));
+  element("power-line").setAttribute("points", linePoints.join(" "));
+  element("power-range").textContent = "Top of graph: " + Math.round(highestPower) + " W";
+}
+
+// ==================== Month tab ====================
+function showHistory() {
+  const monthNames = [...new Set(Object.keys(dailyHistory).map((date) => date.slice(0, 7)))].sort().reverse();
+  const previousChoice = element("month-select").value;
+  element("month-select").replaceChildren(...monthNames.map((month) =>
+    new Option(new Date(month + "-15").toLocaleDateString("en", { month: "long", year: "numeric" }), month)));
+  if (monthNames.includes(previousChoice)) { element("month-select").value = previousChoice; }
+  showMonth();
+  showToday();
+}
+
+function showMonth() {
+  const chosenMonth = element("month-select").value;
+  const monthDates = Object.keys(dailyHistory).filter((date) => chosenMonth && date.startsWith(chosenMonth)).sort();
+  let usedTotal = 0;
+  let chargedTotal = 0;
+  let highestDay = 1;
+  monthDates.forEach((date) => {
+    const [usedWattHours, chargedWattHours] = dailyHistory[date];
+    usedTotal += usedWattHours;
+    chargedTotal += chargedWattHours;
+    highestDay = Math.max(highestDay, usedWattHours, chargedWattHours);
+  });
+  element("month-used-value").textContent = monthDates.length ? (usedTotal / 1000).toFixed(1) + " kWh" : "--";
+  element("month-charged-value").textContent = monthDates.length ? (chargedTotal / 1000).toFixed(1) + " kWh" : "--";
+  element("day-detail").textContent = monthDates.length ? "" : "No history recorded yet.";
+
+  element("month-chart").replaceChildren(...monthDates.map((date) => {
+    const [usedWattHours, chargedWattHours] = dailyHistory[date];
+    const dayColumn = document.createElement("div");
+    dayColumn.className = "day";
+    [["used", usedWattHours], ["charged", chargedWattHours]].forEach(([barKind, wattHours]) => {
+      const bar = document.createElement("div");
+      bar.className = "bar " + barKind;
+      bar.style.height = (wattHours / highestDay * 100) + "%";
+      dayColumn.append(bar);
+    });
+    dayColumn.addEventListener("click", () => {
+      document.querySelectorAll(".day").forEach((column) => column.classList.remove("selected"));
+      dayColumn.classList.add("selected");
+      element("day-detail").textContent = date + ": used " + (usedWattHours / 1000).toFixed(1) +
+        " kWh, charged " + (chargedWattHours / 1000).toFixed(1) + " kWh";
+    });
+    return dayColumn;
+  }));
+}
+
+const PAGE_TITLES = { home: "Home Battery", month: "Monthly usage", details: "Details" };
+
+function showTab(tabName) {
+  Object.keys(PAGE_TITLES).forEach((name) => { element(name + "-tab").hidden = name !== tabName; });
+  document.querySelectorAll("nav button").forEach((button) => {
+    if (button.dataset.tab === tabName) { button.setAttribute("aria-current", "page"); }
+    else { button.removeAttribute("aria-current"); }
+  });
+  element("page-title").textContent = PAGE_TITLES[tabName];
+  window.scrollTo(0, 0);
+}
+
+// the page name sits in the address, so the phone's back button moves between pages
+function showTabFromAddress() {
+  const tabName = location.hash.slice(1);
+  showTab(PAGE_TITLES.hasOwnProperty(tabName) ? tabName : "home");
+}
+
+function showToday() {
+  const todayDate = new Date().toLocaleDateString("en-CA");   // YYYY-MM-DD, local time
+  const today = dailyHistory[todayDate];
+  element("today-used-value").textContent = today ? (today[0] / 1000).toFixed(1) + " kWh" : "--";
+  element("today-charged-value").textContent = today ? (today[1] / 1000).toFixed(1) + " kWh" : "--";
+}
+
+function refreshFreshness() {
+  if (sampleTimer !== null) { return; }
+  const secondsSinceReading = Math.round((Date.now() - lastLiveReadingTime) / 1000);
+  const isFresh = isDeviceOnline && lastLiveReadingTime > 0 && Date.now() - lastLiveReadingTime < STALE_AFTER_MILLISECONDS;
+  element("readings").classList.toggle("stale", !isFresh);
+
+  let noteText = "No reading yet.";
+  if (isFresh) { noteText = "Live \u00B7 updated " + secondsSinceReading + " s ago"; }
+  else if (!isDeviceOnline && hasReading) { noteText = "Monitor is offline. These are old readings."; }
+  else if (!isDeviceOnline) { noteText = "Monitor is offline."; }
+  else if (lastLiveReadingTime > 0) { noteText = "No new reading for " + secondsSinceReading + " s. Check the battery cable."; }
+  else if (hasReading) { noteText = "Last saved reading. Waiting for a new one."; }
+  element("update-note").textContent = noteText;
+  element("monitor-value").textContent = isDeviceOnline ? "Online" : "Offline";
+}
+
+// ==================== Broker ====================
+function disconnect() {
+  if (brokerClient !== null) { brokerClient.end(true); brokerClient = null; }
+  clearInterval(sampleTimer);
+  sampleTimer = null;
+  isDeviceOnline = false;
+  lastLiveReadingTime = 0;
+  hasReading = false;
+  dailyHistory = {};
+  powerPoints = [];
+  lastSolarTime = 0;
+  isBatteryCharging = false;
+  isBatteryDischarging = false;
+  showFlow();
+  showHistory();
+}
+
+function connect(username, password) {
+  if (typeof mqtt === "undefined") {
+    element("login-message").textContent = "The MQTT library did not load. Check your internet connection.";
+    return;
+  }
+  disconnect();
+  showBadge("Connecting", "warn");
+  element("login-message").textContent = "";
+  brokerClient = mqtt.connect(BROKER_WEBSOCKET_URL, {
+    username, password, clean: true, reconnectPeriod: 5000,
+    clientId: "dashboard-" + Math.random().toString(16).slice(2, 10)
+  });
+
+  brokerClient.on("connect", () => {
+    saveLogin(username, password);
+    showDashboard(true);
+    showBadge("Connected", "good");
+    brokerClient.subscribe([STATUS_TOPIC, AVAILABILITY_TOPIC, HISTORY_TOPIC, SOLAR_TOPIC]);
+  });
+
+  brokerClient.on("message", (topic, payload, packet) => {
+    if (topic === AVAILABILITY_TOPIC) {
+      isDeviceOnline = payload.toString() === "online";
+    } else if (topic === STATUS_TOPIC) {
+      try { showReading(JSON.parse(payload.toString())); } catch (error) { return; }
+      if (!packet.retain) { lastLiveReadingTime = Date.now(); }   // a retained message may be old
+    } else if (topic === SOLAR_TOPIC) {
+      try { solarPowerWatts = Number(JSON.parse(payload.toString()).solar_w) || 0; } catch (error) { return; }
+      if (!packet.retain) { lastSolarTime = Date.now(); }
+      showFlow();
+    } else if (topic === HISTORY_TOPIC) {
+      try { dailyHistory = JSON.parse(payload.toString()).days || {}; } catch (error) { return; }
+      showHistory();
+    }
+    refreshFreshness();
+  });
+
+  brokerClient.on("error", (error) => {
+    const isLoginRefused = [4, 5, 134, 135].includes(error.code);
+    if (isLoginRefused) {
+      disconnect();
+      forgetLogin();
+      showDashboard(false);
+      showBadge("Not connected", "bad");
+      element("login-message").textContent = "Wrong username or password.";
+    } else {
+      showBadge("Retrying", "warn");
+      element("login-message").textContent = error.message;
+    }
+  });
+
+  brokerClient.on("close", () => {
+    if (brokerClient !== null) {
+      showBadge("Reconnecting", "warn");
+      isDeviceOnline = false;
+      refreshFreshness();
+    }
+  });
+}
+
+// ==================== Sample data ====================
+function startSample() {
+  disconnect();
+  showDashboard(true);
+  showBadge("Sample data", "warn");
+  element("readings").classList.remove("stale");
+  element("update-note").textContent = "Made-up numbers, not your battery.";
+  for (let dayNumber = 1; dayNumber <= 31; dayNumber++) {
+    const dayText = "2026-12-" + String(dayNumber).padStart(2, "0");
+    dailyHistory[dayText] = [5000 + Math.random() * 4000, 4500 + Math.random() * 5000];
+  }
+  dailyHistory[new Date().toLocaleDateString("en-CA")] = [6200, 4100];
+  showHistory();
+  element("monitor-value").textContent = "Sample";
+  const drawSample = () => showReading({
+    voltage_v: 53.2 + Math.random() * 0.1, charge_a: 0, discharge_a: 2 + Math.random(),
+    soc_percent: 87, temperature_c: 21.1, capacity_ah: 300 });
+  for (let pointNumber = 0; pointNumber < 40; pointNumber++) { drawSample(); }   // fills the graph
+  sampleTimer = setInterval(drawSample, 5000);
+}
+
+// ==================== Start ====================
+element("login-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  connect(element("username-input").value.trim(), element("password-input").value);
+  element("password-input").value = "";
+});
+element("sample-button").addEventListener("click", startSample);
+element("month-select").addEventListener("change", showMonth);
+element("mppt-option").checked = loadMpptOption();
+element("mppt-option").addEventListener("change", () => {
+  saveMpptOption(element("mppt-option").checked);
+  showFlow();
+});
+showFlow();
+document.querySelectorAll("[data-tab]").forEach((button) =>
+  button.addEventListener("click", () => { location.hash = button.dataset.tab; }));
+window.addEventListener("hashchange", showTabFromAddress);
+showTabFromAddress();
+element("sign-out-button").addEventListener("click", () => {
+  disconnect();
+  forgetLogin();
+  location.hash = "home";
+  showDashboard(false);
+  showBadge("Not connected", "");
+});
+setInterval(refreshFreshness, 1000);
+setInterval(showFlow, 1000);
+
+const savedLogin = loadSavedLogin();
+if (savedLogin !== null) { connect(savedLogin.username, savedLogin.password); }
+</script>
+</body>
+</html>
