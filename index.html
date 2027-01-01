@@ -32,8 +32,10 @@
   .level { height:10px; border-radius:5px; background:var(--line); margin-top:18px; overflow:hidden; }
   .level i { display:block; height:100%; width:calc(var(--percent,0)*1%); background:var(--gauge-color,var(--good)); }
 
-  .message { background:var(--surface); border-radius:14px; padding:16px 18px; margin-bottom:16px; }
-  .message h2 { font-size:17px; font-weight:600; } .message p { color:var(--muted); font-size:15px; margin-top:3px; }
+  .message { background:var(--surface); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+  .message h2, .message p { display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:12px; }
+  .message h2 { font-size:14px; font-weight:600; } .message p { color:var(--muted); font-size:12px; margin-top:2px; }
+  .message .ar { margin-left:auto; }
 
   .grid, section > div > .card, form.card { background:var(--surface); border-radius:14px; margin-bottom:16px; }
   section > div > .card, form.card { padding:18px; }
