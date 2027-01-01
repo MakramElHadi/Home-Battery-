@@ -364,7 +364,8 @@ function showHomeAdvice(reading, batteryState, powerWatts) {
   showFlow();
   showWords("advice-title", adviceTitle);
   showWords("advice-text", adviceText);
-  element("load-value").textContent = batteryState === "Discharging" ? Math.round(powerWatts) + " W" : "--";
+  const loadAmps = reading.discharge_a - reading.charge_a;   // battery side, not the 220 V side
+  element("load-value").textContent = batteryState === "Discharging" ? Math.round(powerWatts) + " W \u00B7 " + loadAmps.toFixed(1) + " A" : "--";
 
   let timeLeftText = "--";
   const usableWattHours = BATTERY_SIZE_KWH * 1000 * Math.max(reading.soc_percent - RESERVE_PERCENT, 0) / 100;
