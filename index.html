@@ -23,6 +23,10 @@
   .badge.bad { color:var(--bad); }
   .note { text-align:center; margin:18px 0; font-size:13px; }
   .stale { opacity:.4; }
+  .ar { display:block; direction:rtl; text-align:left; font-size:.85em; font-weight:400; color:var(--muted); line-height:1.5; }
+  .title .ar, .note .ar, button .ar, .badge .ar { text-align:center; }
+  button[type="submit"] .ar { color:#444; }
+  .value .ar { text-align:right; }
 
   .state { color:var(--muted); font-size:17px; margin-top:6px; }
   .level { height:10px; border-radius:5px; background:var(--line); margin-top:18px; overflow:hidden; }
@@ -37,7 +41,7 @@
   .grid .card { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:15px 0; border-bottom:1px solid var(--line); }
   .grid .card:last-child { border-bottom:0; }
   .grid .label { color:var(--text); font-size:16px; }
-  .value { font-size:17px; color:var(--muted); text-align:right; }
+  .value { font-size:17px; color:var(--muted); text-align:right; white-space:nowrap; }
 
   input, button, select { width:100%; font:inherit; font-size:17px; padding:14px; border:0; border-radius:12px; margin-top:12px;
                           background:var(--surface); color:var(--text); }
@@ -92,20 +96,20 @@
   </header>
 
   <form id="login-form" class="card">
-    <p class="label">Sign in with your view-only MQTT user. It is remembered on this device.</p>
-    <input id="username-input" placeholder="Username" autocomplete="username" autocapitalize="none" required>
-    <input id="password-input" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button type="submit">Connect</button>
-    <button type="button" id="sample-button" class="secondary">Preview with sample data</button>
+    <p class="label" data-ar="سجّل الدخول بمستخدم المشاهدة. سيتذكره هذا الجهاز.">Sign in with your view-only MQTT user. It is remembered on this device.</p>
+    <input id="username-input" placeholder="Username · اسم المستخدم" autocomplete="username" autocapitalize="none" required>
+    <input id="password-input" type="password" placeholder="Password · كلمة المرور" autocomplete="current-password" required>
+    <button type="submit" data-ar="اتصال">Connect</button>
+    <button type="button" id="sample-button" class="secondary" data-ar="معاينة ببيانات تجريبية">Preview with sample data</button>
     <p id="login-message" class="note"></p>
   </form>
 
   <section id="dashboard" hidden>
     <div id="home-tab">
       <div id="readings" class="stale">
-        <div class="title"><h2>My Home</h2><p id="state-value">Waiting for data</p></div>
+        <div class="title"><h2 data-ar="بيتنا">My Home</h2><p id="state-value">Waiting for data</p></div>
         <div id="charge-gauge">
-          <svg class="scene" viewBox="0 0 360 400" aria-label="Energy flow between solar panels, battery and house">
+          <svg class="scene" viewBox="0 0 360 420" aria-label="Energy flow between solar panels, battery and house">
             <g id="solar-to-battery" class="route" style="--path-color:#ffd60a">
               <path class="track" d="M150 76V170Q150 186 134 186H100Q88 186 88 200V238"/><path class="dots" d="M150 76V170Q150 186 134 186H100Q88 186 88 200V238"/>
             </g>
@@ -149,19 +153,22 @@
             <text id="battery-watts" class="amount green" x="88" y="392"></text>
             <text class="name" x="274" y="372">House</text>
             <text id="house-watts" class="amount" x="274" y="392"></text>
+            <text id="source-arabic" class="source" x="138" y="168">شمس / كهرباء</text>
+            <text class="name" x="88" y="412">البطارية</text>
+            <text class="name" x="274" y="412">البيت</text>
           </svg>
         </div>
         <div class="message"><h2 id="advice-title">No reading yet</h2><p id="advice-text"></p></div>
         <div class="grid">
-          <div class="card"><p class="label">Using right now</p><p class="value" id="load-value">--</p></div>
-          <div class="card"><p class="label">Time left</p><p class="value" id="time-left-value">--</p></div>
-          <div class="card"><p class="label">Stored energy</p><p class="value" id="home-stored-value">--</p></div>
-          <div class="card"><p class="label">Battery temperature</p><p class="value" id="home-temperature-value">--</p></div>
+          <div class="card"><p class="label" data-ar="الاستهلاك الآن">Using right now</p><p class="value" id="load-value">--</p></div>
+          <div class="card"><p class="label" data-ar="الوقت المتبقي">Time left</p><p class="value" id="time-left-value">--</p></div>
+          <div class="card"><p class="label" data-ar="الطاقة المخزّنة">Stored energy</p><p class="value" id="home-stored-value">--</p></div>
+          <div class="card"><p class="label" data-ar="حرارة البطارية">Battery temperature</p><p class="value" id="home-temperature-value">--</p></div>
         </div>
-        <h3>Today</h3>
+        <h3 data-ar="اليوم">Today</h3>
         <div class="grid">
-          <div class="card"><p class="label">Used from battery</p><p class="value" id="today-used-value">--</p></div>
-          <div class="card"><p class="label">Charged into battery</p><p class="value" id="today-charged-value">--</p></div>
+          <div class="card"><p class="label" data-ar="المستهلك من البطارية">Used from battery</p><p class="value" id="today-used-value">--</p></div>
+          <div class="card"><p class="label" data-ar="المشحون إلى البطارية">Charged into battery</p><p class="value" id="today-charged-value">--</p></div>
         </div>
       </div>
     </div>
@@ -169,46 +176,46 @@
     <div id="month-tab" hidden>
       <select id="month-select"></select>
       <div class="grid">
-        <div class="card"><p class="label">Used from battery</p><p class="value" id="month-used-value">--</p></div>
-        <div class="card"><p class="label">Charged into battery</p><p class="value" id="month-charged-value">--</p></div>
+        <div class="card"><p class="label" data-ar="المستهلك من البطارية">Used from battery</p><p class="value" id="month-used-value">--</p></div>
+        <div class="card"><p class="label" data-ar="المشحون إلى البطارية">Charged into battery</p><p class="value" id="month-charged-value">--</p></div>
       </div>
       <div class="card">
-        <p class="label">Per day (tap a day)</p>
+        <p class="label" data-ar="يوميًا (اضغط على يوم)">Per day (tap a day)</p>
         <div id="month-chart" class="chart"></div>
-        <div class="legend"><span><i class="used"></i>Used</span><span><i class="charged"></i>Charged</span></div>
+        <div class="legend"><span><i class="used"></i>Used · مستهلك</span><span><i class="charged"></i>Charged · مشحون</span></div>
         <p id="day-detail" class="note"></p>
       </div>
-      <p class="note">Only energy through the battery. Power taken straight from solar or the grid is not counted.</p>
+      <p class="note" data-ar="يُحسب فقط ما يمر عبر البطارية، وليس ما يؤخذ مباشرة من الشمس أو الكهرباء.">Only energy through the battery. Power taken straight from solar or the grid is not counted.</p>
     </div>
 
     <div id="details-tab" hidden>
       <div class="grid">
-        <div class="card"><p class="label">Power</p><p class="value" id="power-value">--</p></div>
-        <div class="card"><p class="label">Voltage</p><p class="value" id="voltage-value">--</p></div>
-        <div class="card"><p class="label">Charge current</p><p class="value" id="charge-value">--</p></div>
-        <div class="card"><p class="label">Discharge current</p><p class="value" id="discharge-value">--</p></div>
-        <div class="card"><p class="label">Temperature</p><p class="value" id="temperature-value">--</p></div>
-        <div class="card"><p class="label">Capacity</p><p class="value" id="capacity-value">--</p></div>
-        <div class="card"><p class="label">Stored energy (estimate)</p><p class="value" id="stored-value">--</p></div>
-        <div class="card"><p class="label">Time left, down to 20% (estimate)</p><p class="value" id="details-time-left-value">--</p></div>
-        <div class="card"><p class="label">Monitor</p><p class="value" id="monitor-value">--</p></div>
+        <div class="card"><p class="label" data-ar="القدرة">Power</p><p class="value" id="power-value">--</p></div>
+        <div class="card"><p class="label" data-ar="الفولتية">Voltage</p><p class="value" id="voltage-value">--</p></div>
+        <div class="card"><p class="label" data-ar="تيار الشحن">Charge current</p><p class="value" id="charge-value">--</p></div>
+        <div class="card"><p class="label" data-ar="تيار التفريغ">Discharge current</p><p class="value" id="discharge-value">--</p></div>
+        <div class="card"><p class="label" data-ar="الحرارة">Temperature</p><p class="value" id="temperature-value">--</p></div>
+        <div class="card"><p class="label" data-ar="السعة">Capacity</p><p class="value" id="capacity-value">--</p></div>
+        <div class="card"><p class="label" data-ar="الطاقة المخزّنة (تقدير)">Stored energy (estimate)</p><p class="value" id="stored-value">--</p></div>
+        <div class="card"><p class="label" data-ar="الوقت المتبقي حتى 20% (تقدير)">Time left, down to 20% (estimate)</p><p class="value" id="details-time-left-value">--</p></div>
+        <div class="card"><p class="label" data-ar="جهاز المراقبة">Monitor</p><p class="value" id="monitor-value">--</p></div>
       </div>
-      <div class="card"><p class="label">Power since you opened the page</p>
+      <div class="card"><p class="label" data-ar="القدرة منذ فتح الصفحة">Power since you opened the page</p>
         <svg viewBox="0 0 300 90" preserveAspectRatio="none"><polyline id="power-line" fill="none" stroke="#4aa8ff" stroke-width="2"/></svg>
         <p id="power-range" class="note"></p></div>
       <div class="card">
-        <label class="option">Solar charge controller (MPPT)<input type="checkbox" id="mppt-option"></label>
-        <p class="label">Turn on once a second ESP32 reads your MPPT.</p>
+        <label class="option"><span data-ar="منظّم الشحن الشمسي">Solar charge controller (MPPT)</span><input type="checkbox" id="mppt-option"></label>
+        <p class="label" data-ar="فعّله عندما يقرأ ESP32 ثانٍ منظّم الشحن.">Turn on once a second ESP32 reads your MPPT.</p>
       </div>
-      <button type="button" id="sign-out-button" class="secondary">Sign out</button>
+      <button type="button" id="sign-out-button" class="secondary" data-ar="تسجيل الخروج">Sign out</button>
     </div>
 
     <p id="update-note" class="note"></p>
 
     <nav aria-label="Pages">
-      <button type="button" data-tab="home" aria-current="page">Home</button>
-      <button type="button" data-tab="month">Monthly</button>
-      <button type="button" data-tab="details">Details</button>
+      <button type="button" data-tab="home" aria-current="page" data-ar="الرئيسية">Home</button>
+      <button type="button" data-tab="month" data-ar="الشهري">Monthly</button>
+      <button type="button" data-tab="details" data-ar="التفاصيل">Details</button>
     </nav>
   </section>
 </main>
@@ -248,6 +255,43 @@ let lastSolarTime = 0;
 
 const element = (elementId) => document.getElementById(elementId);
 
+// ==================== English and Arabic ====================
+function addArabicLine(target, arabicText) {
+  const arabicLine = document.createElement("span");
+  arabicLine.className = "ar";
+  arabicLine.lang = "ar";
+  arabicLine.dir = "rtl";
+  arabicLine.textContent = arabicText;
+  target.append(arabicLine);
+}
+function setBothLanguages(elementId, englishText, arabicText) {
+  const target = element(elementId);
+  target.textContent = englishText;
+  if (arabicText) { addArabicLine(target, arabicText); }
+}
+const ARABIC_WORDS = {
+  "Not connected": "غير متصل", "Connecting": "جارٍ الاتصال", "Connected": "متصل", "Retrying": "إعادة المحاولة",
+  "Reconnecting": "إعادة الاتصال", "Sample data": "بيانات تجريبية", "Online": "متصل", "Offline": "غير متصل",
+  "Sample": "تجريبي", "Idle": "في وضع الانتظار", "Charging": "قيد الشحن", "Discharging": "قيد التفريغ",
+  "Waiting for data": "بانتظار البيانات", "No reading yet": "لا توجد قراءة بعد",
+  "Battery is powering the house": "البطارية تغذّي البيت",
+  "Solar is charging the battery": "الشمس تشحن البطارية",
+  "Plenty of battery": "البطارية كافية", "Use things normally.": "استخدموا الأجهزة بشكل عادي.",
+  "Battery is low": "البطارية منخفضة", "Keep only the essentials on.": "شغّلوا الضروري فقط.",
+  "Go easy": "خفّفوا الاستهلاك",
+  "Avoid heaters, AC, the oven and the washing machine.": "تجنبوا السخّانات والمكيّف والفرن والغسّالة.",
+  "It is charging now.": "يتم الشحن الآن.",
+  "Home Battery": "بطارية البيت", "Monthly usage": "الاستهلاك الشهري", "Details": "التفاصيل",
+  "No history recorded yet.": "لا يوجد سجل بعد.", "No reading yet.": "لا توجد قراءة بعد.",
+  "Monitor is offline. These are old readings.": "جهاز المراقبة غير متصل. هذه قراءات قديمة.",
+  "Monitor is offline.": "جهاز المراقبة غير متصل.",
+  "Last saved reading. Waiting for a new one.": "آخر قراءة محفوظة. بانتظار قراءة جديدة.",
+  "Made-up numbers, not your battery.": "أرقام تجريبية، ليست من بطاريتك.",
+  "Wrong username or password.": "اسم المستخدم أو كلمة المرور غير صحيحة.",
+  "The MQTT library did not load. Check your internet connection.": "تعذّر تحميل الصفحة. تحقق من الإنترنت."
+};
+function showWords(elementId, englishText) { setBothLanguages(elementId, englishText, ARABIC_WORDS[englishText]); }
+
 // ==================== Saved login ====================
 function loadSavedLogin() {
   try { return JSON.parse(localStorage.getItem(SAVED_LOGIN_KEY)); } catch (error) { return null; }
@@ -261,7 +305,7 @@ function forgetLogin() {
 
 // ==================== Screen ====================
 function showBadge(badgeText, badgeStyle) {
-  element("connection-badge").textContent = badgeText;
+  showWords("connection-badge", badgeText);
   element("connection-badge").className = "badge " + badgeStyle;
 }
 
@@ -284,7 +328,7 @@ function showReading(reading) {
   element("charge-gauge").style.setProperty("--percent", reading.soc_percent);
   element("charge-gauge").style.setProperty("--gauge-color", gaugeColor);
   element("soc-value").textContent = reading.soc_percent + "%";
-  element("state-value").textContent = batteryState;
+  showWords("state-value", batteryState);
   element("power-value").textContent = Math.round(powerWatts) + " W";
   element("voltage-value").textContent = reading.voltage_v.toFixed(2) + " V";
   element("charge-value").textContent = reading.charge_a.toFixed(1) + " A";
@@ -316,8 +360,8 @@ function showHomeAdvice(reading, batteryState, powerWatts) {
   isBatteryDischarging = batteryState === "Discharging";
   batteryPowerWatts = powerWatts;
   showFlow();
-  element("advice-title").textContent = adviceTitle;
-  element("advice-text").textContent = adviceText;
+  showWords("advice-title", adviceTitle);
+  showWords("advice-text", adviceText);
   element("load-value").textContent = batteryState === "Discharging" ? Math.round(powerWatts) + " W" : "--";
 
   let timeLeftText = "--";
@@ -346,6 +390,7 @@ function showFlow() {
   element("battery-to-house").classList.toggle("active", isBatteryDischarging);
 
   element("source-name").textContent = isMpptShown ? "Solar" : "Solar / grid";
+  element("source-arabic").textContent = isMpptShown ? (isSolarFresh ? "شمس" : "شمس: لا بيانات") : "شمس / كهرباء";
   element("solar-watts").textContent = !isMpptShown ? "" : (isSolarFresh ? Math.round(solarPowerWatts) + " W" : "No data");
 
   const batteryWattsText = Math.round(batteryPowerWatts) + " W";
@@ -361,9 +406,9 @@ function showFlow() {
   }
   element("house-watts").textContent = houseText;
 
-  if (isBatteryDischarging) { element("state-value").textContent = "Battery is powering the house"; }
+  if (isBatteryDischarging) { showWords("state-value", "Battery is powering the house"); }
   else if (isBatteryCharging) {
-    element("state-value").textContent = isSunFeeding ? "Solar is charging the battery" : "Charging";
+    showWords("state-value", isSunFeeding ? "Solar is charging the battery" : "Charging");
   }
 }
 
@@ -382,7 +427,8 @@ function addPowerPoint(powerWatts) {
   const linePoints = powerPoints.map((watts, index) =>
     (index * 300 / Math.max(powerPoints.length - 1, 1)) + "," + (86 - watts / highestPower * 80));
   element("power-line").setAttribute("points", linePoints.join(" "));
-  element("power-range").textContent = "Top of graph: " + Math.round(highestPower) + " W";
+  setBothLanguages("power-range", "Top of graph: " + Math.round(highestPower) + " W",
+                   "أعلى قيمة: " + Math.round(highestPower) + " واط");
 }
 
 // ==================== Month tab ====================
@@ -390,7 +436,8 @@ function showHistory() {
   const monthNames = [...new Set(Object.keys(dailyHistory).map((date) => date.slice(0, 7)))].sort().reverse();
   const previousChoice = element("month-select").value;
   element("month-select").replaceChildren(...monthNames.map((month) =>
-    new Option(new Date(month + "-15").toLocaleDateString("en", { month: "long", year: "numeric" }), month)));
+    new Option(new Date(month + "-15").toLocaleDateString("en", { month: "long", year: "numeric" }) + " · " +
+               new Date(month + "-15").toLocaleDateString("ar-LB-u-nu-latn", { month: "long" }), month)));
   if (monthNames.includes(previousChoice)) { element("month-select").value = previousChoice; }
   showMonth();
   showToday();
@@ -410,7 +457,8 @@ function showMonth() {
   });
   element("month-used-value").textContent = monthDates.length ? (usedTotal / 1000).toFixed(1) + " kWh" : "--";
   element("month-charged-value").textContent = monthDates.length ? (chargedTotal / 1000).toFixed(1) + " kWh" : "--";
-  element("day-detail").textContent = monthDates.length ? "" : "No history recorded yet.";
+  if (monthDates.length) { element("day-detail").textContent = ""; }
+  else { showWords("day-detail", "No history recorded yet."); }
 
   element("month-chart").replaceChildren(...monthDates.map((date) => {
     const [usedWattHours, chargedWattHours] = dailyHistory[date];
@@ -425,8 +473,10 @@ function showMonth() {
     dayColumn.addEventListener("click", () => {
       document.querySelectorAll(".day").forEach((column) => column.classList.remove("selected"));
       dayColumn.classList.add("selected");
-      element("day-detail").textContent = date + ": used " + (usedWattHours / 1000).toFixed(1) +
-        " kWh, charged " + (chargedWattHours / 1000).toFixed(1) + " kWh";
+      const usedText = (usedWattHours / 1000).toFixed(1) + " kWh";
+      const chargedText = (chargedWattHours / 1000).toFixed(1) + " kWh";
+      setBothLanguages("day-detail", date + ": used " + usedText + ", charged " + chargedText,
+                       "المستهلك " + usedText + "، المشحون " + chargedText);
     });
     return dayColumn;
   }));
@@ -440,7 +490,7 @@ function showTab(tabName) {
     if (button.dataset.tab === tabName) { button.setAttribute("aria-current", "page"); }
     else { button.removeAttribute("aria-current"); }
   });
-  element("page-title").textContent = PAGE_TITLES[tabName];
+  showWords("page-title", PAGE_TITLES[tabName]);
   window.scrollTo(0, 0);
 }
 
@@ -464,13 +514,20 @@ function refreshFreshness() {
   element("readings").classList.toggle("stale", !isFresh);
 
   let noteText = "No reading yet.";
-  if (isFresh) { noteText = "Live \u00B7 updated " + secondsSinceReading + " s ago"; }
+  let noteArabic = "";
+  if (isFresh) {
+    noteText = "Live \u00B7 updated " + secondsSinceReading + " s ago";
+    noteArabic = "مباشر، آخر تحديث قبل " + secondsSinceReading + " ثانية";
+  }
   else if (!isDeviceOnline && hasReading) { noteText = "Monitor is offline. These are old readings."; }
   else if (!isDeviceOnline) { noteText = "Monitor is offline."; }
-  else if (lastLiveReadingTime > 0) { noteText = "No new reading for " + secondsSinceReading + " s. Check the battery cable."; }
+  else if (lastLiveReadingTime > 0) {
+    noteText = "No new reading for " + secondsSinceReading + " s. Check the battery cable.";
+    noteArabic = "لا قراءة جديدة منذ " + secondsSinceReading + " ثانية. تحققوا من كابل البطارية.";
+  }
   else if (hasReading) { noteText = "Last saved reading. Waiting for a new one."; }
-  element("update-note").textContent = noteText;
-  element("monitor-value").textContent = isDeviceOnline ? "Online" : "Offline";
+  setBothLanguages("update-note", noteText, noteArabic || ARABIC_WORDS[noteText]);
+  showWords("monitor-value", isDeviceOnline ? "Online" : "Offline");
 }
 
 // ==================== Broker ====================
@@ -492,7 +549,7 @@ function disconnect() {
 
 function connect(username, password) {
   if (typeof mqtt === "undefined") {
-    element("login-message").textContent = "The MQTT library did not load. Check your internet connection.";
+    showWords("login-message", "The MQTT library did not load. Check your internet connection.");
     return;
   }
   disconnect();
@@ -534,7 +591,7 @@ function connect(username, password) {
       forgetLogin();
       showDashboard(false);
       showBadge("Not connected", "bad");
-      element("login-message").textContent = "Wrong username or password.";
+      showWords("login-message", "Wrong username or password.");
     } else {
       showBadge("Retrying", "warn");
       element("login-message").textContent = error.message;
@@ -556,14 +613,14 @@ function startSample() {
   showDashboard(true);
   showBadge("Sample data", "warn");
   element("readings").classList.remove("stale");
-  element("update-note").textContent = "Made-up numbers, not your battery.";
+  showWords("update-note", "Made-up numbers, not your battery.");
   for (let dayNumber = 1; dayNumber <= 31; dayNumber++) {
     const dayText = "2026-12-" + String(dayNumber).padStart(2, "0");
     dailyHistory[dayText] = [5000 + Math.random() * 4000, 4500 + Math.random() * 5000];
   }
   dailyHistory[new Date().toLocaleDateString("en-CA")] = [6200, 4100];
   showHistory();
-  element("monitor-value").textContent = "Sample";
+  showWords("monitor-value", "Sample");
   const drawSample = () => showReading({
     voltage_v: 53.2 + Math.random() * 0.1, charge_a: 0, discharge_a: 2 + Math.random(),
     soc_percent: 87, temperature_c: 21.1, capacity_ah: 300 });
@@ -572,6 +629,10 @@ function startSample() {
 }
 
 // ==================== Start ====================
+document.querySelectorAll("[data-ar]").forEach((target) => addArabicLine(target, target.dataset.ar));
+showWords("connection-badge", "Not connected");
+showWords("state-value", "Waiting for data");
+showWords("advice-title", "No reading yet");
 element("login-form").addEventListener("submit", (event) => {
   event.preventDefault();
   connect(element("username-input").value.trim(), element("password-input").value);
