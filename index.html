@@ -194,8 +194,9 @@
       <div class="grid">
         <div class="card"><p class="label" data-ar="القدرة">Power</p><p class="value" id="power-value">--</p></div>
         <div class="card"><p class="label" data-ar="الفولتية">Voltage</p><p class="value" id="voltage-value">--</p></div>
-        <div class="card"><p class="label" data-ar="تيار الشحن">Charge current</p><p class="value" id="charge-value">--</p></div>
-        <div class="card"><p class="label" data-ar="تيار التفريغ">Discharge current</p><p class="value" id="discharge-value">--</p></div>
+        <div class="card"><p class="label" data-ar="تيار شحن البطارية">Battery charge current</p><p class="value" id="charge-value">--</p></div>
+        <div class="card"><p class="label" data-ar="تيار تفريغ البطارية">Battery discharge current</p><p class="value" id="discharge-value">--</p></div>
+        <div class="card"><p class="label" data-ar="تيار البيت على 220 فولت (تقدير)">House current at 220 V (estimate)</p><p class="value" id="house-current-value">--</p></div>
         <div class="card"><p class="label" data-ar="الحرارة">Temperature</p><p class="value" id="temperature-value">--</p></div>
         <div class="card"><p class="label" data-ar="السعة">Capacity</p><p class="value" id="capacity-value">--</p></div>
         <div class="card"><p class="label" data-ar="الطاقة المخزّنة (تقدير)">Stored energy (estimate)</p><p class="value" id="stored-value">--</p></div>
@@ -240,6 +241,8 @@ const POWER_POINTS_KEPT = 120;
 const SOLAR_TOPIC = "home/solar/status";        // from the second ESP32: {"solar_w":850}
 const MPPT_OPTION_KEY = "battery-show-mppt";
 const FLOW_MINIMUM_WATTS = 10;
+const HOUSE_VOLTAGE_VOLTS = 220;
+const INVERTER_EFFICIENCY = 0.88;     // assumed share of battery power that reaches the house
 
 // ==================== State ====================
 let brokerClient = null;
@@ -364,8 +367,10 @@ function showHomeAdvice(reading, batteryState, powerWatts) {
   showFlow();
   showWords("advice-title", adviceTitle);
   showWords("advice-text", adviceText);
-  const loadAmps = reading.discharge_a - reading.charge_a;   // battery side, not the 220 V side
-  element("load-value").textContent = batteryState === "Discharging" ? Math.round(powerWatts) + " W \u00B7 " + loadAmps.toFixed(1) + " A" : "--";
+  const houseAmps = powerWatts * INVERTER_EFFICIENCY / HOUSE_VOLTAGE_VOLTS;   // estimate on the 220 V side
+  const isDischarging = batteryState === "Discharging";
+  element("load-value").textContent = isDischarging ? Math.round(powerWatts) + " W \u00B7 ~" + houseAmps.toFixed(1) + " A" : "--";
+  element("house-current-value").textContent = isDischarging ? "~" + houseAmps.toFixed(1) + " A" : "--";
 
   let timeLeftText = "--";
   const usableWattHours = BATTERY_SIZE_KWH * 1000 * Math.max(reading.soc_percent - RESERVE_PERCENT, 0) / 100;
