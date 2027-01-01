@@ -10,6 +10,10 @@
 <link rel="icon" type="image/png" href="solar-icon-v2.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Home Battery</title>
+<script>
+// hides the sign-in form before the first paint when this device already has a saved login
+try { if (localStorage.getItem("battery-login")) { document.documentElement.classList.add("has-login"); } } catch (error) {}
+</script>
 <style>
   :root { --background:#000; --surface:#1c1c1e; --text:#fff; --muted:#8e8e93; --line:#2c2c2e;
           --good:#30d158; --warn:#ffd60a; --bad:#ff453a; }
@@ -18,6 +22,7 @@
          font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; }
   main { max-width:440px; margin:0 auto; }
   [hidden] { display:none !important; }
+  .has-login #login-form { display:none; }
   header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:30px; }
   h1 { font-size:17px; font-weight:600; }
   .badge, .label, .note { color:var(--muted); font-size:15px; }
@@ -316,6 +321,7 @@ function showBadge(badgeText, badgeStyle) {
 }
 
 function showDashboard(isVisible) {
+  document.documentElement.classList.remove("has-login");
   element("dashboard").hidden = !isVisible;
   element("login-form").hidden = isVisible;
 }
@@ -670,7 +676,11 @@ setInterval(refreshFreshness, 1000);
 setInterval(showFlow, 1000);
 
 const savedLogin = loadSavedLogin();
-if (savedLogin !== null) { connect(savedLogin.username, savedLogin.password); }
+if (savedLogin !== null) {
+  connect(savedLogin.username, savedLogin.password);
+  // go straight to the readings. if the library did not load, the form stays so its message can be read
+  showDashboard(typeof mqtt !== "undefined");
+}
 </script>
 </body>
 </html>
